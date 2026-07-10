@@ -2,6 +2,7 @@ import sys
 from dataclasses import dataclass
 from typing import Self
 from itertools import product
+from functools import partial
 
 @dataclass(frozen=True, slots=True)
 class Coord:
@@ -39,19 +40,27 @@ dirmap = dict(
         [Coord(*t) for t in [(0, -1), (-1, 0), (0, +1), (+1, 0)]]
     )
 )
+right = dict(["<^", "^>", ">v", "v<"])
 
-def count_visited(start, grid) -> int:
+def count_visited(start, grid, maxillegal=0) -> int:
     pos = start
     visited = set()
-    while pos not in visited:
-        visited.add(pos)
-        pos = pos + dirmap[grid[pos.xy]]
+
+    while pos not in visited or maxillegal > 0:
+        dir_at_pos = grid[pos.xy]
+        if pos not in visited:
+            visited.add(pos)
+            pos = pos + dirmap[dir_at_pos]
+        else:
+            maxillegal -= 1
+            pos = pos + dirmap[right[dir_at_pos]]
+
     return len(visited)
 
 def part1(nrow, ncol, grid) -> int:
     return count_visited(Coord(0, 0), grid)
 
-def part2(nrow, ncol, grid) -> int:
+def part2(nrow, ncol, grid, count_visited=count_visited) -> int:
     grid = dict(grid)
     start = Coord(0, 0)
     maxvisited = 0
@@ -79,9 +88,20 @@ def run(label, func, *args) -> float:
 
 def main():
     nrow, ncol, grid = read_input(sys.argv[1])
+    part3 = partial(
+        part2,
+        count_visited=partial(count_visited, maxillegal=3)
+    )
     parts = [
-        ("part1:", part1, nrow, ncol, grid),
-        ("part2:", part2, nrow, ncol, grid),
+        ("part1:",
+         part1,
+         nrow, ncol, grid),
+        ("part2:",
+         part2,
+         nrow, ncol, grid),
+        ("part3:",
+         part3,
+         nrow, ncol, grid),
     ]
 
     total = 0
