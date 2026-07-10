@@ -1,6 +1,7 @@
 import sys
 from dataclasses import dataclass
 from typing import Self
+from itertools import product
 
 @dataclass(frozen=True, slots=True)
 class Coord:
@@ -39,13 +40,32 @@ dirmap = dict(
     )
 )
 
-def part1(nrow, ncol, grid) -> int:
-    pos = Coord(0, 0)
+def count_visited(start, grid) -> int:
+    pos = start
     visited = set()
     while pos not in visited:
         visited.add(pos)
         pos = pos + dirmap[grid[pos.xy]]
     return len(visited)
+
+def part1(nrow, ncol, grid) -> int:
+    return count_visited(Coord(0, 0), grid)
+
+def part2(nrow, ncol, grid) -> int:
+    grid = dict(grid)
+    start = Coord(0, 0)
+    maxvisited = 0
+
+    for i, j in product(range(1, nrow-1), range(1, ncol-1)):
+        origdir = grid[i, j]
+        for dir in dirmap.keys():
+            if dir == origdir: continue
+            grid[i, j] = dir
+            count = count_visited(start, grid)
+            maxvisited = max(count, maxvisited)
+        grid[i, j] = origdir
+
+    return maxvisited
 
 def run(label, func, *args) -> float:
     from time import perf_counter as now
@@ -61,6 +81,7 @@ def main():
     nrow, ncol, grid = read_input(sys.argv[1])
     parts = [
         ("part1:", part1, nrow, ncol, grid),
+        ("part2:", part2, nrow, ncol, grid),
     ]
 
     total = 0
