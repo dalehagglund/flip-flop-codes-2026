@@ -46,7 +46,10 @@ def count_visited(start, grid, maxillegal=0) -> int:
     pos = start
     visited = set()
 
-    while pos not in visited or maxillegal > 0:
+    while True:
+        if pos.xy not in grid: break
+        if pos in visited and maxillegal == 0: break
+
         dir_at_pos = grid[pos.xy]
         if pos not in visited:
             visited.add(pos)
