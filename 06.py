@@ -19,14 +19,9 @@ class Coord:
 
 def read_input(filename):
     with open(filename) as f:
-        grid = [
-            list(line[:-1])
-            for line
-            in f
-        ]
+        grid = [ list(line[:-1]) for line in f ]
 
     nrow, ncol = len(grid), len(grid[0])
-    print(nrow, ncol)
     d = {
         (i, j): grid[i][j]
         for i in range(nrow)
@@ -48,25 +43,42 @@ directions = [
     Coord(0, -1), Coord(0, +1), Coord(-1, 0), Coord(+1, 0)
 ]
 
+def only_one(items):
+    items = iter(items)
+    sentinel = object()
+    item = next;lkjsdf;jksdjf;sldk;jfs;ladkjsentinell
+
 def neighbours(coord, grid):
     for dir in directions:
         n = coord + dir
         if n.xy not in grid: continue
         yield n
 
-
-def part1(nrow, ncol, start, grid) -> int:
+def part1(nrow, ncol, start, grid, bluetooth=False) -> int:
     CCW, CW = -1, +1
     OFF, LOW, HIGH = range(3)
 
-    # collect the lights in left to right, top to bottom, ie, row
-    # major order
-    lights = [
-        Coord(*ij)
-        for ij
-        in product(range(nrow), range(ncol))
-        if grid[ij] == "*"
-    ]
+    receivers      = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+    transmitters   = "abcdefghijklmnopqrstuvwxyz"
+    gears = "#3" if bluetooth else "#"
+
+    lights = []
+    btout = {}
+    btin = {}
+
+    # print(f"... {bluetooth = } {transmitters = }")
+
+    for ij in product(range(nrow), range(ncol)):
+        ch = grid[ij]
+        coord = Coord(*ij)
+        if ch == "*":
+            lights.append(coord)
+        elif ch in transmitters:
+            assert ch not in btout
+            btout[ch] = coord
+        elif ch in receivers:
+            assert ch not in btin
+            btin[ch] = coord
 
     visited = set()
     rotation = dict()
@@ -75,24 +87,45 @@ def part1(nrow, ncol, start, grid) -> int:
     def push_back(item): queue.append(item)
     def pop_front(): return queue.popleft()
 
+    def one(items):
+        items = iter(items)
+        sentinel = object()
+
+        item = next(items, sentinel)
+        next_item = next(items, sentinel)
+        if item is sentinel or next_item is not sentinel:
+            # zero items or more than one
+            return None
+        return item
+
+    def adjacent_gears(pos):
+        for n in neighbours(pos, grid):
+            if grid[n.xy] not in gears: continue
+            yield n
+
     push_back((start, CCW))
     while len(queue) > 0:
         pos, rotdir = pop_front()
-        if pos in visited or grid[pos.xy] != "#":
+        if pos in visited:
             continue
 
         rotation[pos] = rotdir
         visited.add(pos)
 
         for n in neighbours(pos, grid):
-            if n in rotation:
-                print(f"... {n} already set to {rotation[n]} expecting {-rotdir}")
-            push_back((n, -rotdir))
+            # if n in rotation:
+            #     print(f"... {n} already set to {rotation[n]} expecting {-rotdir}")
+            #     pass
+            ch = grid[n.xy]
+            if ch in gears:
+                next_gear = n
+            elif bluetooth and ch in transmitters:
+                assert ch.upper() in receivers
+                receiver = btin[ch.upper()]
+                next_gear = one(adjacent_gears(receiver))
+                assert next_gear is not None
 
-    def adjacent_gears(pos):
-        for n in neighbours(pos, grid):
-            if grid[n.xy] == "#":
-                yield n
+            push_back((next_gear, -rotdir))
 
     def light_state(pos):
         assert grid[pos.xy] == "*"
@@ -122,10 +155,13 @@ def run(label, func, *args) -> float:
 
 def main():
     nrow, ncol, start, grid = read_input(sys.argv[1])
-    total = 0
+
     parts = [
         ("part1", part1, nrow, ncol, start, grid),
+        ("part2", partial(part1, bluetooth=True), nrow, ncol, start, grid),
     ]
+
+    total = 0
     for part in parts:
         total += run(*part)
 
