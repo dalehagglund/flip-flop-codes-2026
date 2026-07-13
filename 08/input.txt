@@ -1,0 +1,55 @@
+A A I I
+A B D C C G
+A C A F
+A D A B
+A E G B D C
+A F H B
+A G C G
+A H G A G C
+A I H
+A J E
+B B E
+B C I C J B J
+B D B I A C A
+B E B B D
+B F F H G F H
+B G F E H B
+B H J D
+B I C A C H
+B J C C B H
+C C C D I
+C D J C B
+C E A G F
+C F E H D
+C G C J B J D
+C H G C F
+C I H E B F J
+C J F
+D D A G B J F
+D E H B B C H
+D F H G J D
+D G I C C I H
+D H F G C G
+D I C
+D J C D F I
+E E C C I
+E F J
+E G F G D
+E H B E
+E I D
+E J I F F C H
+F F G H F
+F G C
+F H B J H A J
+F I G J
+F J E H B
+G G A B C
+G H J F C J
+G I G
+G J F J G
+H H A
+H I I J F D
+H J A C J D
+I I H J A E
+I J E A B C
+J J A H J H F
