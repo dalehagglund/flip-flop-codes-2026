@@ -1,6 +1,6 @@
 import sys
 from dataclasses import dataclass
-from typing import Self
+from typing import Self, Iterator
 from itertools import product
 from functools import partial
 from collections import deque
@@ -43,16 +43,57 @@ directions = [
     Coord(0, -1), Coord(0, +1), Coord(-1, 0), Coord(+1, 0)
 ]
 
-def only_one(items):
-    items = iter(items)
-    sentinel = object()
-    item = next;lkjsdf;jksdjf;sldk;jfs;ladkjsentinell
-
 def neighbours(coord, grid):
     for dir in directions:
         n = coord + dir
         if n.xy not in grid: continue
         yield n
+
+def one(items):
+    items = iter(items)
+    sentinel = object()
+
+    item = next(items, sentinel)
+    next_item = next(items, sentinel)
+    if item is sentinel or next_item is not sentinel:
+        # zero items or more than one
+        return None
+    return item
+
+class StopSearch(Exception): pass
+def catch(exceptions, f, *args):
+    try:
+        return None, f(*args)
+    except exceptions as exc:
+        return exc, None
+
+def bfs(start, expand, key=lambda x: x):
+    from collections import deque
+
+    queue = deque()
+    def push_back(item): queue.append(item)
+    def pop_front(): return queue.popleft()
+
+    visited = set()
+    searching = True
+    push_back(start)
+
+    while len(queue) > 0 and searching:
+        item = pop_front()
+        if key(item) in visited:
+            continue
+        visited.add(key(item))
+        # print(f"... visiting {item}")
+        new_items = expand(item) # must be a generator
+        while searching:
+            exc, new_item = catch((StopSearch, StopIteration), next, new_items)
+            # print(f"... expanding {exc, new_item}")
+            match exc:
+                case None: push_back(new_item)
+                case StopSearch(): searching = False; break
+                case StopIteration(): break
+
+    return not searching, visited
 
 def part1(nrow, ncol, start, grid, bluetooth=False) -> int:
     CCW, CW = -1, +1
@@ -80,42 +121,17 @@ def part1(nrow, ncol, start, grid, bluetooth=False) -> int:
             assert ch not in btin
             btin[ch] = coord
 
-    visited = set()
-    rotation = dict()
-
-    queue = deque()
-    def push_back(item): queue.append(item)
-    def pop_front(): return queue.popleft()
-
-    def one(items):
-        items = iter(items)
-        sentinel = object()
-
-        item = next(items, sentinel)
-        next_item = next(items, sentinel)
-        if item is sentinel or next_item is not sentinel:
-            # zero items or more than one
-            return None
-        return item
-
     def adjacent_gears(pos):
         for n in neighbours(pos, grid):
             if grid[n.xy] not in gears: continue
             yield n
 
-    push_back((start, CCW))
-    while len(queue) > 0:
-        pos, rotdir = pop_front()
-        if pos in visited:
-            continue
-
+    rotation = dict()
+    def expand(state):
+        pos, rotdir = state
         rotation[pos] = rotdir
-        visited.add(pos)
 
         for n in neighbours(pos, grid):
-            # if n in rotation:
-            #     print(f"... {n} already set to {rotation[n]} expecting {-rotdir}")
-            #     pass
             ch = grid[n.xy]
             if ch in gears:
                 next_gear = n
@@ -124,8 +140,12 @@ def part1(nrow, ncol, start, grid, bluetooth=False) -> int:
                 receiver = btin[ch.upper()]
                 next_gear = one(adjacent_gears(receiver))
                 assert next_gear is not None
+            else:
+                continue
 
-            push_back((next_gear, -rotdir))
+            yield (next_gear, -rotdir)
+
+    bfs((start, CCW), expand)
 
     def light_state(pos):
         assert grid[pos.xy] == "*"
