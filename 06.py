@@ -103,6 +103,11 @@ def part1(nrow, ncol, start, grid, bluetooth=False) -> int:
     transmitters   = "abcdefghijklmnopqrstuvwxyz"
     gears = "#3" if bluetooth else "#"
 
+    def adjacent_gears(pos):
+        for n in neighbours(pos, grid):
+            if grid[n.xy] not in gears: continue
+            yield n
+
     lights = []
     btout = {}
     btin = {}
@@ -119,12 +124,7 @@ def part1(nrow, ncol, start, grid, bluetooth=False) -> int:
             btout[ch] = coord
         elif ch in receivers:
             assert ch not in btin
-            btin[ch] = coord
-
-    def adjacent_gears(pos):
-        for n in neighbours(pos, grid):
-            if grid[n.xy] not in gears: continue
-            yield n
+            btin[ch] = (coord, one(adjacent_gears(coord)))
 
     rotation = dict()
     def expand(state):
@@ -137,8 +137,7 @@ def part1(nrow, ncol, start, grid, bluetooth=False) -> int:
                 next_gear = n
             elif bluetooth and ch in transmitters:
                 assert ch.upper() in receivers
-                receiver = btin[ch.upper()]
-                next_gear = one(adjacent_gears(receiver))
+                _, next_gear = btin[ch.upper()]
                 assert next_gear is not None
             else:
                 continue
