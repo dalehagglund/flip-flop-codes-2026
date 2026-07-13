@@ -145,7 +145,7 @@ def part1(nrow, ncol, start, grid, bluetooth=False) -> int:
 
             yield (next_gear, -rotdir)
 
-    bfs((start, CCW), expand)
+    bfs((start, CCW), expand, key=lambda t: t[0])
 
     def light_state(pos):
         assert grid[pos.xy] == "*"
