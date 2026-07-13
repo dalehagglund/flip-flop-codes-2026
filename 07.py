@@ -1,7 +1,7 @@
 import sys
 from dataclasses import dataclass
 from typing import Self
-from itertools import product
+from itertools import product, chain, repeat
 from functools import partial
 from collections import deque
 
@@ -54,7 +54,6 @@ def part1(moves, sushi_coords):
 class Snake:
     def __init__(self, head):
         self._body = deque()
-
         self._growing = False
         self._body.append(head)
 
@@ -63,7 +62,6 @@ class Snake:
 
     def move(self, dir) -> bool:
         newhead = self._body[-1] + dir
-
         self._body.append(newhead)
         if self._growing:
             # suppress death of tail node
@@ -72,7 +70,23 @@ class Snake:
             # drop tail node as usual
             self._body.popleft()
 
-        return self._body.count(newhead) == 1
+    def contains(self, pos):
+        return pos in self._body
+
+    def head_intersects_body(self):
+        return self._body.count(self.head()) > 1
+
+    def truncate_to(self, pos):
+        while self._body[0] != pos:
+            self._body.popleft()
+        self._body.popleft()
+        
+    def truncate_collision(self):
+        head = self.head()
+        assert  self._body.count(head) == 2
+        while self._body[0] != head:
+            self._body.popleft()
+        self._body.popleft()
 
     def head(self):
         return self._body[-1]
@@ -83,21 +97,43 @@ class Snake:
     def __len__(self):
         return len(self._body)
 
-def part2(moves, sushi_coords):
+def part2(moves, sushi_coords, autophagy=False):
+    # print(moves, sushi_coords)
     snake = Snake(Coord(0, 0))
     sushi_coords = iter(sushi_coords)
+    moves = moves if autophagy else moves[:len(moves) // 2]
+    debug = print               
+    debug = lambda *a, **k: None
+
+    truncations = 0
     sushi_pos = next(sushi_coords)
+    eaten = 0
+    for i, move in enumerate(moves):
+        debug(f"... {i:3d} before move {move} sushi {sushi_pos.xy}    {snake}")
+        snake.move(dir[move])
+        intersects = snake.head_intersects_body()
+        if intersects:
+            debug(f"        head intersects w/ body")
 
-    for i, move in enumerate(moves[:len(moves) // 2]):
-        if not snake.move(dir[move]):
+        if intersects and autophagy:
+            snake.truncate_collision()
+            truncations += 1
+        elif intersects and not autophagy:
             break
-        if snake.head() != sushi_pos:
-            continue
-        snake.grow()
-        sushi_pos = next(sushi_coords)
+        elif not intersects and snake.head() == sushi_pos:
+            eaten += 1
+            snake.grow()
+            sushi_pos = next(sushi_coords, Coord(-100, -100))
+            debug(f"        EAT! new {sushi_pos = }")
 
-    return len(snake)
-        
+        debug(f"        after len {len(snake)} {snake}")
+        # print(f"... {i:3d} after: {len(snake) = :3d}  {eaten = :3d} {truncations = :3d}")
+
+    print(f"... {len(snake) = } {truncations = }")
+
+    return len(snake) if not autophagy else truncations * len(snake)
+
+
 def run(label, func, *args) -> float:
     from time import perf_counter as now
 
@@ -114,6 +150,7 @@ def main():
     parts = [
         ("part1", part1, moves, sushi_coords),
         ("part2", part2, moves, sushi_coords),
+        ("part3", partial(part2, autophagy=True), moves, sushi_coords),
     ]
 
     total = 0
