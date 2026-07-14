@@ -95,7 +95,11 @@ def bfs(start, expand, key=lambda x: x):
 
     return not searching, visited
 
-def part1(nrow, ncol, start, grid, bluetooth=False) -> int:
+def isprime(n: int) -> bool:
+    from math import sqrt
+    return all(n % d != 0 for d in range(2, int(sqrt(n)) + 1))
+
+def part1(nrow, ncol, start, grid, bluetooth=False, checkprime=False) -> int:
     CCW, CW = -1, +1
     OFF, LOW, HIGH = range(3)
 
@@ -119,12 +123,14 @@ def part1(nrow, ncol, start, grid, bluetooth=False) -> int:
         coord = Coord(*ij)
         if ch == "*":
             lights.append(coord)
-        elif ch in transmitters:
+        elif bluetooth and ch in transmitters:
             assert ch not in btout
             btout[ch] = coord
-        elif ch in receivers:
+        elif bluetooth and ch in receivers:
             assert ch not in btin
-            btin[ch] = (coord, one(adjacent_gears(coord)))
+            group_start = one(adjacent_gears(coord))
+            group_size = len(bfs(group_start, adjacent_gears)[1])
+            btin[ch] = (coord, group_start, group_size)
 
     rotation = dict()
     def expand(state):
@@ -133,24 +139,27 @@ def part1(nrow, ncol, start, grid, bluetooth=False) -> int:
 
         for n in neighbours(pos, grid):
             ch = grid[n.xy]
-            if ch in gears:
-                next_gear = n
-            elif bluetooth and ch in transmitters:
-                assert ch.upper() in receivers
-                _, next_gear = btin[ch.upper()]
-                assert next_gear is not None
-            else:
-                continue
 
+            if ch in gears:
+                # ordinary gears
+                yield (n, -rotdir)
+                continue
+            if not (bluetooth and ch in transmitters):
+                # not a bluetooth transmitter
+                continue
+            _, next_gear, group_size = btin[ch.upper()]
+            if checkprime and isprime(group_size):
+                # bt link disabled
+                continue
             yield (next_gear, -rotdir)
 
     bfs((start, CCW), expand, key=lambda t: t[0])
 
     def light_state(pos):
         assert grid[pos.xy] == "*"
-        if any(rotation[n] == CW for n in adjacent_gears(pos)):
+        if any(n in rotation and rotation[n] == CW for n in adjacent_gears(pos)):
             return HIGH
-        if any(rotation[n] == CCW for n in adjacent_gears(pos)):
+        if any(n in rotation and rotation[n] == CCW for n in adjacent_gears(pos)):
             return LOW
         return OFF
 
@@ -178,6 +187,7 @@ def main():
     parts = [
         ("part1", part1, nrow, ncol, start, grid),
         ("part2", partial(part1, bluetooth=True), nrow, ncol, start, grid),
+        ("part3", partial(part1, bluetooth=True, checkprime=True), nrow, ncol, start, grid),
     ]
 
     total = 0
