@@ -60,46 +60,13 @@ def one(items):
         return None
     return item
 
-class StopSearch(Exception): pass
-def catch(exceptions, f, *args):
-    try:
-        return None, f(*args)
-    except exceptions as exc:
-        return exc, None
-
-def bfs(start, expand, key=lambda x: x):
-    from collections import deque
-
-    queue = deque()
-    def push_back(item): queue.append(item)
-    def pop_front(): return queue.popleft()
-
-    visited = set()
-    searching = True
-    push_back(start)
-
-    while len(queue) > 0 and searching:
-        item = pop_front()
-        if key(item) in visited:
-            continue
-        visited.add(key(item))
-        # print(f"... visiting {item}")
-        new_items = expand(item) # must be a generator
-        while searching:
-            exc, new_item = catch((StopSearch, StopIteration), next, new_items)
-            # print(f"... expanding {exc, new_item}")
-            match exc:
-                case None: push_back(new_item)
-                case StopSearch(): searching = False; break
-                case StopIteration(): break
-
-    return not searching, visited
-
 def isprime(n: int) -> bool:
     from math import sqrt
     return all(n % d != 0 for d in range(2, int(sqrt(n)) + 1))
 
 def part1(nrow, ncol, start, grid, bluetooth=False, checkprime=False) -> int:
+    from search import bfs, StopSearch
+    
     CCW, CW = -1, +1
     OFF, LOW, HIGH = range(3)
 
